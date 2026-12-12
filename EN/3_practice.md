@@ -4,6 +4,8 @@
 
 Let's try adding some new methods to MRI. This document shows you how to add a new method, step by step. Please follow along in your own environment.
 
+You are probably working in a git repository, so commit each change, or make a new branch for it.
+
 ## `Array#second`
 
 Let's add a `Array#second` method. `Array#first` returns the first element of an Array.
@@ -29,6 +31,7 @@ Steps:
 5. Add a test in `ruby/test/ruby/test_array.rb`. These tests are written in the minitest format.
 6. `$ make test-all` will run the test code you wrote. However, it runs a tremendous number of ruby tests, so you may want to run only the Array-related tests.
   * `$ make test-all TESTS='ruby/test_array.rb'` will test only `ruby/test/ruby/test_array.rb`.
+  * `$ make test-all TESTS='ruby/test_array.rb -n test_xxx'` will run only the tests in `ruby/test_array.rb` whose names match `test_xxx`.
   * `$ make test-all TESTS='-j8'` will run in parallel with 8 processes.
 7. Add rdoc documentation of `Array#second` by referencing the documentation of other methods in `array.c`.
 
@@ -74,6 +77,8 @@ A brief explanation follows:
   * `rb_cArray` points to the `Array` class object. The `rb_` prefix is used to indicate it is something Ruby-related, and the `c` means "Class". Therefore, we can infer that `rb_cArray` is Ruby's Array class object. BTW, the module object prefix is `m` (e.g. `rb_mEnumerable` == `Enumerable` module object) and the error class prefix is `e` (e.g. `rb_eArgError` == `ArgumentError` object).
   * `rb_define_method` is a function that defines instance methods.
   * This statement can be read as: "Define an instance method `second` on `rb_cArray`. When `Array#second` is called, then call the `ary_second` C function. This method accepts 0 arguments".
+
+The key points are: (1) the body of a method is a single C function, and (2) `rb_define_method()` registers that function as a Ruby method. Most of Ruby's methods are implemented in this way.
 
 ## `String#palindrome?`
 
@@ -160,6 +165,8 @@ Explanation:
 * `rb_str_equal()` does the same comparison as `String#==`.
 
 Hopefully, you can see how the C implementation corresponds to the Ruby implementation.
+
+There is one crucial difference from the Ruby version: what happens when a method of the `String` class (for example `String#empty?`) is redefined. The Ruby version calls the redefined method, but `rb_str_empty()` has nothing to do with the `String#empty?` method (it is `String#empty?` that uses `rb_str_empty()`), so the C version doesn't call it. If you are interested, try it.
 
 ## `Integer#add(n)`
 
@@ -249,6 +256,7 @@ Index: numeric.c
 
 `FIXNUM_P(self) && FIXNUM_P(n)` checks to see if `self` and `n` are both `Fixnum`.
 If they are `Fixnum`, they are converted into C `int` values with `FIX2INT()`, and then addition is performed using C `int` values. The result is then converted from a C integer value back into Ruby's Integer value with `INT2NUM()`.
+If either `self` or `n` is not a `Fixnum`, the work is left to `rb_int_plus()`.
 
 Note: This definition has a bug. See the next document.
 
@@ -313,7 +321,7 @@ Index: time.c
 
 Explanation:
 
-* To define a method that accepts optional arguments, `-1` is specified as the last argument of `rb_define_method()`. This means this function does not know how many methods it will receive until it is called.
+* To define a method that accepts optional arguments, `-1` is specified as the last argument of `rb_define_method()`. This means this function does not know how many arguments it will receive until it is called.
 * The function `time_day_before(int argc, VALUE *argv, VALUE self)` is the definition of the method. `argc` is the number of arguments given when it was called, and `argv` is a pointer to a C array of size `argc` objects of type `VALUE`.
 * `rb_scan_args()` is called to check the method arguments. `"01"` means that the number of required parameters is 0 and optional parameters is 1. This means that this method accepts 0 or 1 parameters. If 1 argument is passed, then it is stored in `nth`. If there are no arguments, then `nth` will contain `Qnil` (the C representation of Ruby's `nil`).
 * To call Ruby's method `Time.at()`, `rb_funcall(recv, mid, argc, ...)` is used.
@@ -321,7 +329,7 @@ Explanation:
   * The name of the method called by `rb_funcall` is specified by its `ID`, a Symbol. To generate the `ID` in C, we use `rb_intern("...")`. An `ID` is a unique value for a C string in a Ruby process. In Ruby it is called a Symbol, and in Java it is an `intern`ed string.
   * We want to call `Time.at` with 1 argument, so we specify `1` and pass the actual argument `INT2NUM(day_before_sec)` as the final parameter.
 
-There are a number of problems with this implementation. Try comparing it with Ruby's actual implementation and see if you can understand the differences.
+There are a number of problems with this implementation. Try comparing it with the Ruby version above and see if you can understand the differences.
 
 ## Extension libraries
 
@@ -332,9 +340,9 @@ For example, let's make an extension library to add the `Array#second` method in
 
 Steps to make an `.so` extension library file (or `.bundle` in MacOS):
 
-1. Make a directory named `array_second/`.
+1. Make a directory named `array_second/` (anywhere is fine).
 2. Make a file named `array_second/extconf.rb`.
-  * In this file, `require 'mkmf'` to enable the mkmf library. We can use mkmf to generate a Makefile and perform any configuration needed for the library.
+  * In this file, `require 'mkmf'` to enable the mkmf library. We can use mkmf to generate a Makefile and perform any configuration needed for the library (for example, using different libraries on different OSes).
   * After adding configuration (in this case, we don't have any configuration), call `create_makefile('array_second')`. This method creates a Makefile.
 3. Make a file named `array_second.c`.
   * Add the line `#include <ruby/ruby.h>` to the top of the file to enable the MRI C-API.
@@ -342,8 +350,10 @@ Steps to make an `.so` extension library file (or `.bundle` in MacOS):
   * (1) is the same as `ary_second()` written earlier.
   * (2) should be the `Init_array_second()` function, which calls `rb_define_method()`. The name `Init_array_second` is inferred from the argument passed to `create_makefile` in `extconf.rb`.
 4. Run `$ ruby extconf.rb` to generate the Makefile.
-5. Run `$ make` to build `array_second.so` (or `array_second.bundle` in MacOS). You will then be able to `require` this file. Example: `$ ruby -r ./array_second -e 'p [1, 2].second'` will show `2`. In MacOS: `$ ruby -r ./array_second/array_second.bundle -e 'p [1, 2].second'`
+5. Run `$ make` to build `array_second.so` (or `array_second.bundle` in MacOS). You will then be able to `require` this file. Example: `$ ruby -r ./array_second -e 'p [1, 2].second'` will show `2` (`require` finds `array_second.bundle` by itself on MacOS too, so the same command works there).
 6. `$ make install` installs .so file into install directory.
+
+This builds the extension library for the ruby that ran `extconf.rb` in step 4. To build it for the Ruby you modified in the earlier sections, run `extconf.rb` with the installed interpreter, like `workdir/install/bin/ruby extconf.rb`.
 
 A sample `array_second` directory is available in this repository for you to reference.
 
@@ -359,7 +369,7 @@ Browse through the MRI source code to find methods which perform functions that 
 
 When you write Ruby programs, you probably already use `p(obj)` to inspect objects. In C, you can use `rb_p(obj)` to perform the equivalent function.
 
-If you can use gdb, breakpoints will help you.
+If you can use gdb, breakpoints will help you. `$ make gdb` runs `./miniruby $(srcdir)/test.rb` on gdb.
 You can use the `bp()` macro to set a breakpoint (it is defined in `internal.h`, which `array.c` and `string.c` already include). `make gdb` will stop on this macro, similar to when you use `binding.pry` or `binding.irb`.
 
 gdb allows you to use `p expr` to show the value of `expr` (for example, you can see a value of a variable `foo` with `p foo`). The type `VALUE` is just an integer value in C, so it may be difficult to determine what kind of Object it is and what data it represents. The special command `rp` for gdb (defined in `ruby/.gdbinit`) is provided to give a human-readable representation for VALUE-type data.
@@ -373,7 +383,13 @@ Try solving the following challenges. `grep` will help you to find similar imple
 * `Array#second` returns `nil` if there is no second element. This is because `rb_ary_entry()` returns `nil` when the specified index exceeds the size of an array. Instead, raise an exception when there is no second element. Use `rb_raise()` function to raise an error.
 * `String#palindrome?` is an inefficient implementation. Identify which part is inefficient and consider how to resolve the inefficiency. Try implementing a solution to improve its performance.
 * `Time#day_before` is an awkward name. Think of a better method name.
-* Let's play a trick on MRI. For example, change the behaviour of `Integer#+` to perform subtraction instead. This hack will break your ruby build, so make a new git branch and experiment to see what happens.
+* Let's play a trick on MRI.
+  * Change the output of the `p` method a little. For example, how about making `p true` print `p> true`?
+  * Make ruby exit as soon as it starts.
+  * Print something whenever GC runs.
+  * Change the behaviour of `Integer#+` to perform subtraction instead. This hack will break your ruby build, so make a new git branch and experiment to see what happens.
+    * This is actually very difficult (because of the complexity added for speed).
+    * Look at `insns.def` in addition to `numeric.c`.
 * Use your imagination and try to add an interesting new method.
 
 The following topics are discussed in the next chapter, but try to explore them yourself before proceeding:

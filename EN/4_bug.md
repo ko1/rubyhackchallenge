@@ -4,6 +4,7 @@
 
 Most of the modifications made to MRI are bug fixes.
 This document describes how to fix bugs with a few imaginary bug reports.
+It covers two points of view: receiving a bug report, and reporting a bug.
 
 ## `Kernel#hello(name)` (Scenario: review bugs reported by others)
 
@@ -235,7 +236,7 @@ Each line contains the following information:
 * `c`: Frame number (cf index)
 * `p`: Program counter
 * `s`: Stack pointer (depth)
-* `e`: Environment pointer (ep) which points at an area of local variables.
+* `e`: Environment pointer (ep) which points at an area of local variables (a stack depth, or the address of an environment allocated on the heap).
 * Frame type. `EVAL` means a frame pushed by `eval`. `CFUNC` means a frame pushed by a method that is implemented in C.
 * Frame location. File path and line number for Ruby level frame. Method name for CFUNC.
 
@@ -362,7 +363,7 @@ According to the "Control frame information", we can see that an error occurred 
 
 Let's review the `hello` implementation again.
 
-NOTE: Bugs where the cause can be identified in the backtrace are relatively easy. In difficult bugs, the backtrace information may not be sufficient. For example, a bug could corrupt data, and then result in a `[BUG]` when the data is read. In such a case, the logs won't indicate the correct cause of the bug.
+NOTE: Bugs where the cause can be identified in the backtrace are relatively easy. In difficult bugs, the backtrace information may not be sufficient. For example, a bug could corrupt data, and then result in a `[BUG]` when the data is read. In such a case, the logs won't indicate the correct cause of the bug. VM and GC bugs are often like this (which is troublesome).
 
 ### Revisiting `f_hello()`
 
@@ -380,7 +381,8 @@ f_hello(VALUE self, VALUE name)
 
 Let's take a closer look at this code. We used `RSTRING_PTR()` on the parameter `name`.
 The macro `RSTRING_PTR()` is valid only for String objects (`T_STRING` typed objects) and MRI doesn't guarantee behavior for other type of objects. This is a likely culprit for our critical bug.
-Okay. Perhaps we can figure out this issue.
+
+NOTE: Whether you can find a problem by "taking a closer look" depends on how well you know MRI internals. It is easy this time because the code is small, but it is usually much harder.
 
 To verify the hypothesis, we can try `hello(nil)`. This should result in similar `[BUG]` output.
 Let's add the repro-code to the ticket.
@@ -464,13 +466,15 @@ First, compile the modified `io.c` again and generate a fixed `miniruby`.
 Next, run `test.rb` on gdb.
 
 The execution result shows that a `TypeError` is raised because `nil.to_str` does not exist.
-An exception is raised on the Ruby level, and Ruby exists with no SEGV. From the perspective of MRI, terminating on an exception is correct behaviour. We're done here, so we can terminate gdb.
+An exception is raised on the Ruby level, and Ruby exits with no SEGV. From the perspective of MRI, terminating on an exception is correct behaviour. We're done here, so we can terminate gdb.
 
-Now that we have a fix for the problem, we should report the fix for the `f_hello()` function to the original issue
-The are several ways to report the modification.
+Now that we have a fix for the problem, we should report the fix for the `f_hello()` function to the original issue.
+Any way of telling the fix is fine. The common ones are:
 
-* Add a comment on Redmine with the diff
+* Add a comment on Redmine with the diff (attach it as a file if it is long)
 * Make a Pull Request on GitHub and include the Pull Request URL as a comment on the Redmine ticket.
+
+Choose whichever is easier for you.
 
 ### Ticket: after reporting
 
@@ -481,18 +485,18 @@ In most cases, active committers (e.g. nobu and others) will notice and commit b
 But it is possible for the acceptance of patches to be postponed.
 
 * Low priority: if committers believe that "nobody uses the `hello()` method", it may be postponed in favor of other work.
-* Busy: none of the committers are legally compelled to maintain responsibility quality assurance, so if people are busy, it may be postponed.
+* Busy: nobody has legal responsibility for Ruby's quality assurance, so if committers are busy with other things, it may be postponed.
 * If the fix is not mature or flawed: another committer should fix the patch. If the committer in charge is busy, it may be postponed.
 * Unable to reproduce the problem: if there is no repro-code or repro-code doesn't work well, it may be postponed.
 
 If you're unsure of the status of the ticket, try commenting on the issue to resurface it. If you know a Ruby committer, you can ask them to intervene directly.
 Many committers have their own social media accounts (for example, Matz's twitter account is https://twitter.com/yukihiro_matz), so you can try contacting them there.
 
-You can also ask at the monthly Ruby developers meeting. Visit https://bugs.ruby-lang.org/projects/ruby/wiki/ and refer to the DevelopersMeeting20170831Japan (or similar pages). You can add your ticket to an agenda page.
+You can also ask at the monthly Ruby developers meeting. Add a comment with your ticket and the reason you want it discussed to the agenda of the next meeting, which you can (probably) find by following https://bugs.ruby-lang.org/issues/14770.
 
 #### Backport
 
-When the latest development version (such as ruby 2.6.0dev) accepts the patch, we also want to apply the fix to older stable versions such as Ruby 2.5 or Ruby 2.4.
+When the latest development version (such as ruby 4.1.0dev) accepts the patch, we also want the fix in an already released stable branch: if Ruby 4.0.0 has the buggy `hello()` method, we want it fixed in Ruby 4.0.1.
 
 If you want to backport the issues, ask for backporting in a comment on the ticket.
 
@@ -509,31 +513,31 @@ You feel that `Integer#add` is way cooler than `Integer#+`, so you use it a lot 
 a = 3_000_000_000
 b = 2_000_000_000
 p a+b #=> 5000000000
-p a.add(b) #=> `add': integer 3000000000 too big to convert to `int' (RangeError)
+p a.add(b) #=> 'Integer#add': integer 3000000000 too big to convert to 'int' (RangeError)
 ```
 
 ### Bug report
 
 You already know:
 
-* What behavior you expect (it should same as `Integer#+`)
+* What behavior you expect (it should be the same as `Integer#+`)
 * What happens (we got `RangeError`)
 * Repro-code (4 lines)
 
 This is enough information to report a bug. Let's write a bug report.
 
-Before submitting your bug report, check for reports of similar problems. You can use Redmine search to do this. In this case, we can use the keywords `Integer#+` or `RangeError`, for example.
+Before submitting your bug report, check for reports of similar problems. You can use Redmine search to do this. In this case, we can use the keywords `Integer#add` or `RangeError`, for example.
 
 After checking for duplication, we can't find any similar reports. It is a time to create a ticket!
 
 1. Visit https://bugs.ruby-lang.org/projects/ruby-master/issues to create a ticket. If you don't have an account on Redmine, register first and login with new account.
 2. Click the "New ticket" button.
 3. Select "Bug" in the "Tracker" field.
-4. The "Subject" should be clear and concise. Let's use "Integer#add causes RangeError unexpectedly".
+4. The "Subject" should be clear and concise. Let's use "Integer#add causes RangeError unexpectedly" (a Japanese subject is fine if you report in Japanese).
 5. "Description" should be also clear (more later).
 6. You don't need to touch the "Status", "Assignee", "Target version" and "Priority" fields.
 7. You should insert the result of `ruby -v` into the "ruby -v" field.
-8. The "Preferred language" field should be "ruby-core in English" if you want to use English (as opposed to Japanese).
+8. The "Preferred language" field should be "ruby-core in English" if you want to use English (or "ruby-dev in Japanese" if you want to discuss in Japanese).
 9. We don't have any file attachments this time, because there is no big log output.
 
 "Description" should contain:
@@ -549,7 +553,7 @@ Let's use the following template.
 ~~~markdown
 # Summary
 
-`Integer#+` raises unexpected exception.
+`Integer#add` raises an unexpected `RangeError`.
 
 # Repro-code and your environment (a result of `ruby -v`, OS, compiler's version and so on)
 
@@ -559,7 +563,7 @@ We can reproduce the problem.
 a = 3_000_000_000
 b = 2_000_000_000
 p a+b #=> 5000000000
-p a.add(b) #=> `add': integer 3000000000 too big to convert to `int' (RangeError)
+p a.add(b) #=> 'Integer#add': integer 3000000000 too big to convert to 'int' (RangeError)
 ```
 
 I run under this environment:
@@ -571,12 +575,12 @@ Linux u64 3.13.0-126-generic #175-Ubuntu SMP Thu Jul 20 17:33:56 UTC 2017 x86_64
 
 # Expected behavior
 
-Same as `Integer#+`.  The above example should be `p a+b #=> 5000000000`.
+Same as `Integer#+`. That is, `p a.add(b)` in the above example should behave like `p a+b #=> 5000000000`.
 
 # Actual behavior
 
 I got RangeError:
-`p a.add(b) #=> `add': integer 3000000000 too big to convert to `int' (RangeError)`
+`p a.add(b) #=> 'Integer#add': integer 3000000000 too big to convert to 'int' (RangeError)`
 ~~~
 
 Completed. Push "Create" button and make a ticket.
@@ -670,7 +674,7 @@ A Ruby committer reads this report and immediately understands the problem. The 
 
 Some of you may have noticed the significance of the number 2,147,483,648. It is equal to 2^31. That is, there is no problem if a < 2^31.
 
-The original error message was `integer 3000000000 too big to convert to `int' (RangeError)`.
+The original error message was `integer 3000000000 too big to convert to 'int' (RangeError)`.
 The conversion fails because the value exceeds the maximum number of C's integer value.
 In this environment, the range of C's integer value is -2^31 ～ 2^31-1, so the value 2^31 exceeds the range.
 
@@ -730,5 +734,44 @@ You should use version control (e.g. git) so that you can easily revert any chan
 There are non-deterministic issues related to GC bugs, threading bugs, VM bugs and so on (Koichi gets such errors frequently).
 
 MRI has many assertions to check assumptions. Usually we disable such assertion checking because of their impact on performance. But you can use enable them to help you to debug.
-Setting `RGENGC_CHECK_MODE` in `gc.c` to 2, and `VM_CHECK_MODE` in `vm_core.h` to 1, will enable this feature.
-If you want to pass these options to the C compiler, pass `-DRGENGC_CHECK_MODE=2 -DVM_CHECK_MODE=1` options as cflags (and you need to run `make clean` before this trial).
+Setting the macro `RGENGC_CHECK_MODE` to 2 (its default 0 is defined in `gc/gc.h`, and the GC checks are in `gc/default/default.c`) and `VM_CHECK_MODE` (in `vm_core.h`) to 1 will enable this feature.
+Instead of editing the headers, you can pass them to the C compiler at configure time, like `cppflags="-DRGENGC_CHECK_MODE=2 -DVM_CHECK_MODE=1"` (you need to run `make clean` and rebuild after changing them).
+
+When you really can't find a bug, putting many checks like these into the code can make it easier to find.
+Think about the cause, and add assertions with the correct conditions for the related code.
+
+## Bonus exercises
+
+I made branches with bugs planted in them. Try to find each bug. The answer is in the diff, so be careful not to look at the diff while you are solving it.
+
+> Note: Usually, you would solve a problem while looking at the past history with diff or blame, so please enjoy this purely as a game.
+
+### (1) Something crashes
+
+* Run `$ git remote add ko1 https://github.com/ko1/ruby.git` to register Koichi's Ruby repository on GitHub as a remote repository.
+* Fetch it and check out the `rhc_fail1` branch.
+  * Specifically, run `$ git fetch ko1 && git checkout -b rhc_fail1 ko1/rhc_fail1`.
+  * Be careful not to look at the diff here.
+* Run `$ make miniruby` to build `miniruby`.
+* Run something with `./miniruby`, like `$ ./miniruby -e ...`. You will probably see a spectacular error. Again, don't look at the diff.
+
+> Note: `make gdb` and similar tools will help.
+
+### (2) Something prints a strange message
+
+* Next, check out `rhc_fail2`.
+* Run something with the generated `./miniruby`. It shows a message you don't usually see. Someone seems to have forgotten to remove a debug message: find where it is, and fix it.
+
+> Note: `git grep` and similar tools will help.
+
+### (3) Something returns a strange value
+
+* Next, check out `rhc_fail3`.
+* Running the String tests with `make test-all TESTS='ruby/test_string.rb'` gives many errors. Find out why.
+
+> Note: Look at the failing test code and find a minimal repro-code.
+
+### (4) Some tests fail
+
+* Finally, check out `rhc_fail4`.
+* This time the Array tests seem broken. Running `make test-all TESTS='ruby/test_array.rb'` gives errors. Find out why.

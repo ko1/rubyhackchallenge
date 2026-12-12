@@ -66,7 +66,7 @@ Index: io.c
 ### バグ報告
 
 `hello()` メソッドを含めて Ruby の最新バージョン（例えば、Ruby 4.0.0）がリリースされたと考えてください。
-このメソッドが世界中で大人気になり、多くのユーザーが `hello()` を使ったとします。
+このメソッドが世界中で大人気になり、多くのユーザーが `hello()` を使ったとします。このメソッドを書いたあなたも有名になりました。おめでとうございます！
 多くのユーザーが使っていると、不具合も見つかるもので、ある日 Redmine のほうに、次のようなバグ報告がきました。
 
 ```
@@ -488,8 +488,8 @@ SNS をやっている人も多いので（例えば、まつもとゆきひろ�
 
 #### バックポート
 
-さて、最新開発版（例えば、ruby 2.5.0dev）では、バグ修正が取り込まれたとします。
-しかし、すでにリリース済みの安定版ブランチ、例えば、Ruby 2.4.0 にバグ入りの `hello()` メソッドがあれば、Ruby 2.4.1 で修正して欲しいと思うのが人情です。
+さて、最新開発版（例えば、ruby 4.1.0dev）では、バグ修正が取り込まれたとします。
+しかし、すでにリリース済みの安定版ブランチ、例えば、Ruby 4.0.0 にバグ入りの `hello()` メソッドがあれば、Ruby 4.0.1 で修正して欲しいと思うのが人情です。
 
 このように、すでにリリース済みの安定版ブランチに修正を反映して欲しい時は redmine のチケットに、コメントでその旨伝えましょう。
 
@@ -505,7 +505,7 @@ SNS をやっている人も多いので（例えば、まつもとゆきひろ�
 a = 3_000_000_000
 b = 2_000_000_000
 p a+b #=> 5000000000
-p a.add(b) #=> `add': integer 3000000000 too big to convert to `int' (RangeError)
+p a.add(b) #=> 'Integer#add': integer 3000000000 too big to convert to 'int' (RangeError)
 ```
 
 ### バグ報告
@@ -525,9 +525,9 @@ p a.add(b) #=> `add': integer 3000000000 too big to convert to `int' (RangeError
 1. https://bugs.ruby-lang.org/projects/ruby-master/issues でバグ登録しますが、Redmine にアカウントがない場合は、アカウントを登録しましょう。その後、ログインします。
 2.「新しいチケット」ボタンをクリックし、チケット登録画面へ移ります。
 3. 「トラッカー」は "Bug" で良いです。
-4. 題名は、ぱっと見てわかる名前が良いので、「Integer#add causes RangeError unexpectedly」にしましょう。日本語で登録する場合は「Integer#add が RangeError を返す」などでもいいでしょう。
+4. 題名は、ぱっと見てわかる名前が良いので、「Integer#add causes RangeError unexpectedly」にしましょう。日本語で登録する場合は「Integer#add で RangeError が発生する」などでもいいでしょう。
 5. 説明には、症状を書きましょう。後述します。
-6. ステータス、担当者、対象バージョンは変えないでよいです（わかる人が付けてくれます）。
+6. ステータス、担当者、対象バージョン、優先度は変えないでよいです（わかる人が付けてくれます）。
 7. ruby -v には、再現した Ruby の ruby -v の結果を入力しましょう。
 8. 報告先は、日本語で議論したい場合、「ruby-dev in Japanese（日本語）」、英語の場合「ruby-core in English」を選びましょう。
 9. 今回は長いログなどはないため、添付ファイルは無しです。
@@ -545,7 +545,7 @@ p a.add(b) #=> `add': integer 3000000000 too big to convert to `int' (RangeError
 ~~~markdown
 # Summary（問題の短いまとめ）
 
-`Integer#+` で意図しない `UnexpectedError` が発生する。
+`Integer#add` で意図しない `RangeError` が発生する。
 
 # 再現コードと再現環境（ruby -v の結果（必須です）、OS、コンパイラなどのバージョン、その他）
 
@@ -555,7 +555,7 @@ p a.add(b) #=> `add': integer 3000000000 too big to convert to `int' (RangeError
 a = 3_000_000_000
 b = 2_000_000_000
 p a+b #=> 5000000000
-p a.add(b) #=> `add': integer 3000000000 too big to convert to `int' (RangeError)
+p a.add(b) #=> 'Integer#add': integer 3000000000 too big to convert to 'int' (RangeError)
 ```
 
 実行したのは下記の環境です。
@@ -571,7 +571,7 @@ Linux u64 3.13.0-126-generic #175-Ubuntu SMP Thu Jul 20 17:33:56 UTC 2017 x86_64
 
 # 実際に得られた挙動
 
-`p a.add(b) #=> `add': integer 3000000000 too big to convert to `int' (RangeError)` のように、`RangeError` が発生しました。
+`p a.add(b) #=> 'Integer#add': integer 3000000000 too big to convert to 'int' (RangeError)` のように、`RangeError` が発生しました。
 ~~~
 
 さて、ここまでくれば OK です。「作成」ボタンを押して、チケットを作成しましょう。
@@ -618,7 +618,7 @@ p point_value
 実行してみると、どうやら、2,147,483,648 という値で false -> true になったようです。
 
 なお、この実行を行うために、手元のコンピューターでは 13 秒かかりました。繰り返しを 147,483,648 回行ったからですね（つまり、13sec / 147... = 8.8e-08 ということで、だいたい 90ns / iteration ということになります）。
-今回は、たまたま 2B の近くで値を見つけることができましたが、3B に近いところに境界値があると、何倍もの時間がかることになります。
+今回は、たまたま 2B の近くで値を見つけることができましたが、3B に近いところに境界値があると、何倍もの時間がかかることになります。
 
 そこで、二分探索を使うように `trial` を修正してみます。二分探索は、探索範囲を半分ずつに減らしていく方法です（前出の線形探索は、1/n ずつ減らしていく方法）。
 
@@ -665,9 +665,9 @@ a が
 
 2,147,483,648 の値を見てピンとくる人はくると思いますが、2 の 31 乗（2^31）が 2,147,483,648 です。つまり、a < 2^31 のとき、問題ない、ということがわかります。
 
-元々のエラーメッセージは `integer 3000000000 too big to convert to `int' (RangeError)` でした。
+元々のエラーメッセージは `integer 3000000000 too big to convert to 'int' (RangeError)` でした。
 変換しようとしている数値が大きすぎて、C の `int` 型の値に収まらないよ、と言っています。
-C 言語での int の範囲は -2^31 ～ 2^31-1 になりますので、この範囲を超えた、というエラーですね。
+この環境では、C 言語での int の範囲は -2^31 ～ 2^31-1 になりますので、この範囲を超えた、というエラーですね。
 
 実装を確認してみましょう。
 
@@ -726,8 +726,8 @@ GC バグやスレッドバグ、VM バグなど、なんかよくわからな�
 
 MRI には、ソースコード中にいろいろな制約チェックを行う仕組みが入っています。これを利用すると性能低下してしまうため、普段はオフになっていますが、これをオンにして実行すれば、何かわかるかもしれません。
 
-`gc.c` の `RGENGC_CHECK_MODE` を 2 に、`vm_core.h` の `VM_CHECK_MODE` を 1 に変更すると、この仕組みをオンにできます。
-`Makefile` で C コンパイラに渡すオプションを変更する場合は、`-DRGENGC_CHECK_MODE=2 -DVM_CHECK_MODE=1` みたいに追加すると良いです（ただし、一度 clean する必要があります）。
+マクロ `RGENGC_CHECK_MODE` を 2 に（既定値 0 は `gc/gc.h` で定義されていて、GC のチェックは `gc/default/default.c` にあります）、`VM_CHECK_MODE`（`vm_core.h`）を 1 にすると、この仕組みをオンにできます。
+ヘッダを書き換える代わりに、configure 時に `cppflags="-DRGENGC_CHECK_MODE=2 -DVM_CHECK_MODE=1"` のように C コンパイラに渡すこともできます（変更した後は、一度 `make clean` してビルドし直す必要があります）。
 
 バグがどうしても取れないときは、上記のようなチェックコードを沢山挟むことでバグがみつかりやすくなることがあります。
 原因を検討し、関係する正しい条件でアサーションを入れてみましょう。
@@ -742,7 +742,7 @@ MRI には、ソースコード中にいろいろな制約チェックを行う�
 
 * `$ git remote add ko1 https://github.com/ko1/ruby.git` として、笹田の GitHub 上の Ruby リポジトリを、リモートリポジトリとして登録して下さい。
 * fetch して、`rhc_fail1` ブランチを checkout して下さい。
-  * 具体的には、 `$git fetch ko1 && git checkout -b rhc_fail1 ko1/rhc_fail1` とします。
+  * 具体的には、 `$ git fetch ko1 && git checkout -b rhc_fail1 ko1/rhc_fail1` とします。
   * このとき、diff は見ないように注意して下さい。
 * `$ make miniruby` として、`miniruby` を作って下さい。
 * `$ ./miniruby -e ...` など、`./miniruby` で何か動かしてみて下さい。きっと、派手なエラーが出てくると思います。くれぐれも diff を見ないように、ご注意下さい。
@@ -766,4 +766,4 @@ MRI には、ソースコード中にいろいろな制約チェックを行う�
 ### (4) なんかテストが失敗する
 
 * 最後に `rhc_fail4` を checkout して下さい。
-* 今度は配列のテストがおかしいようです。`make test-all TESTS='ruby/test_array.rb` を実行してみると、エラーが出ます。なぜエラーが出るのか、調べてみましょう。
+* 今度は配列のテストがおかしいようです。`make test-all TESTS='ruby/test_array.rb'` を実行してみると、エラーが出ます。なぜエラーが出るのか、調べてみましょう。
