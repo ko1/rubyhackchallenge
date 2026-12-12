@@ -402,7 +402,7 @@ Add the line `hello(nil)` to `test.rb` and run `make gdb`.
 
 ```
 Program received signal SIGSEGV, Segmentation fault.
-f_hello (self=9904840, name=8) at ../../trunk/io.c:12333
+f_hello (self=9904840, name=4) at ../../trunk/io.c:12333
 12333       const char *name_ptr = RSTRING_PTR(name);
 ```
 
@@ -413,13 +413,13 @@ Let's check the contents of `name`.
 
 ```
 (gdb) p name
-$1 = 8
+$1 = 4
 (gdb) rp name
 nil
 ```
 
-`p name` shows the value of `name` (a numeric value): 8. But the value `8` might be unfamiliar.
-`rp name` shows that the value `8` means `nil` in the Ruby world.
+`p name` shows the value of `name` (a numeric value): 4. But the value `4` might be unfamiliar.
+`rp name` shows that the value `4` means `nil` in the Ruby world.
 
 The location where SEGV stopped execution is `io.c:12333`, and the content of the line is `const char *name_ptr = RSTRING_PTR(name);`.
 It turns out that our hypothesis that "`RSTRING_PTR()` is an issue" seems correct.

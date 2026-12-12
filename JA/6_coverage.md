@@ -168,7 +168,7 @@ $ make test-all
 $ make lcov
 ```
 
-... を開いて、ruby/ ディレクトリ→ array.c のカバレッジ、と進み、`ary_second` のところを探します。
+lcov-c-out/index.html を開いて、ruby/ ディレクトリ→ array.c のカバレッジ、と進み、`ary_second` のところを探します。
 
 ![図1](img/6_coverage_fig1.png)
 
@@ -241,7 +241,7 @@ ruby -v: ruby 2.6.0dev (2018-04-05 trunk 63097) [x86_64-linux]
 $ make lcov
 ```
 
-coverage/index.html を開き、ruby → array.c のカバレッジを開いて、`ary_second` 関数を確認します。
+lcov-c-out/index.html を開き、ruby → array.c のカバレッジを開いて、`ary_second` 関数を確認します。
 
 ![図2](img/6_coverage_fig2.png)
 
@@ -253,9 +253,9 @@ coverage/index.html を開き、ruby → array.c のカバレッジを開いて�
 
 本文で示した例は、Ruby でテストコードを書き足しただけだったので、問題なく再実行できました。
 
-しかし、C 言語コードを変更してテスト実行すると、再コンパイルが起きます。そうすると、実行不回数を保持する .gcda ファイルと、ソースコードの対応をつなぐ .gcno ファイルに一貫性がなくなってしまい、gcov や lcov がうまく動かない場合があります。
+しかし、C 言語コードを変更してテスト実行すると、再コンパイルが起きます。そうすると、実行回数を保持する .gcda ファイルと、ソースコードの対応をつなぐ .gcno ファイルに一貫性がなくなってしまい、gcov や lcov がうまく動かない場合があります。
 
-たとえば array.c を編集した場合は、array.gcdea と array.gcno を削除した上で `make` と `make test-all` を実行することで、array.c に関してゼロから測定し直すことができるようです（ただし、array.c が `#include` している別ソースコードの測定は異常になる可能性があります）。それでもうまくいかない場合は、すべてを消してビルドし直すのが（少し面倒ですが）確実です。
+たとえば array.c を編集した場合は、array.gcda と array.gcno を削除した上で `make` と `make test-all` を実行することで、array.c に関してゼロから測定し直すことができるようです（ただし、array.c が `#include` している別ソースコードの測定は異常になる可能性があります）。それでもうまくいかない場合は、すべてを消してビルドし直すのが（少し面倒ですが）確実です。
 
 #### 試行錯誤はカバレッジ測定なしでやるとよいです。
 

@@ -397,7 +397,7 @@ The following code can reproduce this issue:
 
 ```
 Program received signal SIGSEGV, Segmentation fault.
-f_hello (self=9904840, name=8) at ../../trunk/io.c:12333
+f_hello (self=9904840, name=4) at ../../trunk/io.c:12333
 12333       const char *name_ptr = RSTRING_PTR(name);
 ```
 
@@ -407,13 +407,13 @@ f_hello (self=9904840, name=8) at ../../trunk/io.c:12333
 
 ```
 (gdb) p name
-$1 = 8
+$1 = 4
 (gdb) rp name
 nil
 ```
 
-`p name` によって、`name` の値（数値）が 8 であることがわかります。が、8 だけだとよくわかりません。
-`rp name` によって、その 8 という値が `nil` であることがわかります。
+`p name` によって、`name` の値（数値）が 4 であることがわかります。が、4 だけだとよくわかりません。
+`rp name` によって、その 4 という値が `nil` であることがわかります。
 
 SEGV によって停止した場所は io.c:12333 であり、`const char *name_ptr = RSTRING_PTR(name);` という行で起こっていることがわかります。
 どうやら、「`RSTRING_PTR()`が問題だ」という仮説は正しかったようです。
@@ -523,7 +523,7 @@ p a.add(b) #=> `add': integer 3000000000 too big to convert to `int' (RangeError
 検索した結果、どうやらまだ報告されていないことがわかったので、チケットを作成することにしましょう。
 
 1. https://bugs.ruby-lang.org/projects/ruby-master/issues でバグ登録しますが、Redmine にアカウントがない場合は、アカウントを登録しましょう。その後、ログインします。
-2.「新しいチケット」ボタンをクリックし、チケット登録画面へ映ります。
+2.「新しいチケット」ボタンをクリックし、チケット登録画面へ移ります。
 3. 「トラッカー」は "Bug" で良いです。
 4. 題名は、ぱっと見てわかる名前が良いので、「Integer#add causes RangeError unexpectedly」にしましょう。日本語で登録する場合は「Integer#add が RangeError を返す」などでもいいでしょう。
 5. 説明には、症状を書きましょう。後述します。
@@ -578,7 +578,7 @@ Linux u64 3.13.0-126-generic #175-Ubuntu SMP Thu Jul 20 17:33:56 UTC 2017 x86_64
 
 ### 問題のある値の絞り込み
 
-チケットを登録しましたが、誰かも返信がつきません。この機能、誰も使ってないんでしょうか...（よくあります）。
+チケットを登録しましたが、誰からも返信がつきません。この機能、誰も使ってないんでしょうか...（よくあります）。
 そのため、自分でデバッグしようと決心しました。
 
 原因究明のためには、どのような値でエラーが出るのか確認するのが先決です。
