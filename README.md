@@ -2,9 +2,11 @@
 
 ## Upcoming events
 
-* [EURUKO 2026](https://2026.euruko.org/) (Brno, Czech Republic, Sep 17-18, 2026): workshop **"Let's try Ractor with the latest Ruby"**, on Friday afternoon, Sep 18
-  * details: [events/euruko2026.md](events/euruko2026.md) (**please build Ruby `master` before you come**)
-  * material: [(7) Let's try Ractor](EN/7_ractor.md)
+* [RubyHackChallenge at STORES #1](https://hey.connpass.com/event/413844/) (Tokyo, Dec 12, 2026, in Japanese)
+
+## Past events
+
+* [EURUKO 2026](https://2026.euruko.org/) (Brno, Czech Republic, Sep 18, 2026): workshop "Let's try Ractor with the latest Ruby" ([events/euruko2026.md](events/euruko2026.md), material: [(7) Let's try Ractor](EN/7_ractor.md))
 
 ## About RHC
 
@@ -40,10 +42,13 @@ For general Ruby questions, the [Ruby community page](https://www.ruby-lang.org/
 
 ### 開催予定
 
-* [EURUKO 2026](https://2026.euruko.org/)（チェコ・ブルノ、2026/9/17-18）で、ワークショップ「Let's try Ractor with the latest Ruby」を 9/18（金）午後に行います
-  * 案内: [events/euruko2026.md](events/euruko2026.md)（**参加される方は、事前に Ruby の `master` をビルドしてきてください**）
-  * 教材: [(7) Ractor を触ってみよう](JA/7_ractor.md) / [(7) Let's try Ractor](EN/7_ractor.md)
+* [RubyHackChallenge at STORES #1](https://hey.connpass.com/event/413844/)（東京・恵比寿、2026/12/12（土）14:00-17:30）
+  * 教材はこのリポジトリ全体です。[(2) MRI ソースコードの構造](JA/2_mri_structure.md) で Ruby をビルドしてから、好きな章や、もうすぐ出る Ruby 4.1 の新機能を試してみてください
+  * **参加される方は、できれば事前に Ruby の `master` をビルドしてきてください**
 
+### 過去の開催
+
+* [EURUKO 2026](https://2026.euruko.org/)（チェコ・ブルノ、2026/9/18）: ワークショップ「Let's try Ractor with the latest Ruby」（[events/euruko2026.md](events/euruko2026.md)、教材: [(7) Ractor を触ってみよう](JA/7_ractor.md)）
 
 "Ruby Hack Challenge" (RHC) とは、MRI (Matz Ruby Interpreter) の内部をハックするためのガイドです。
 
