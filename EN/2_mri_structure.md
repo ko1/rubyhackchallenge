@@ -9,10 +9,11 @@ There are the following topics:
 
 * Exercise: Clone the MRI source code.
 * Exercise: Build MRI and install built binaries.
-* Where LLMs and coding agents help.
-* Exercise: Execute Ruby programs with built Ruby.
+* Use LLMs and coding agents as much as you like.
+* Exercise: Execute Ruby programs with the Ruby you built.
 * MRI source code structures.
-* Exercise: The 1st hack. Change the version description.
+* Ruby's build process.
+* Exercise: the 1st hack. Change the version description.
 
 ## Assumptions
 
@@ -61,7 +62,7 @@ Due to limited network bandwidth at the venue, please clone the source code at h
 3. `$ cd ruby` # Move to `workdir/ruby`
 4. `$ ./autogen.sh`
 5. `$ cd ..`
-6. `$ mkdir build`
+6. `$ mkdir build` # Create `workdir/build`
 7. `$ cd build`
 8. `$ ../ruby/configure --prefix=$PWD/../install --enable-shared`
   * the `prefix` option specifies an install directory. You can specify the directory of your choice by supplying the full absolute path (in this case, `workdir/install` is specified).
@@ -69,10 +70,48 @@ Due to limited network bandwidth at the venue, please clone the source code at h
   * `-C` (or `--config-cache`) makes the next `configure` runs faster.
   * If you are going to hack and debug MRI, a build without optimization and with the debugging code enabled is convenient: `cppflags="-DRUBY_DEBUG=1" --enable-debug-env optflags="-O0 -fno-omit-frame-pointer"` (with `RUBY_DEBUG=1`, assertions are enabled and you notice your bugs earlier).
 9. `$ make -j` # Run build. `-j` specifies *parallel build*.
-10. `$ make install` # Tip: for a faster install, instead run `make install-nodoc` to install ruby without rdoc.
-11. `$ ../install/bin/ruby -v` will show the version description of your installed ruby command.
+  * Now you should have the `ruby` and `miniruby` commands in `workdir/build`.
+  * The extension libraries are stored in `.ext/`.
+10. `$ make install`
+  * Now everything is installed into `../install`, that is, `workdir/install`. Take a look at what is actually installed there.
+  * Tip: for a faster install, instead run `make install-nodoc` to install ruby without rdoc/ri documentation.
+11. `$ ../install/bin/ruby -v` will show the version description of your installed ruby command, so you can confirm that Ruby is installed (`ruby -v` prints the version and exits).
 
 NOTE: Running `make` with the `V=1` option (i.e. `make V=1 -j`, etc.) will output the full commands that are executed during the build. By default, `V=0` is specified and detailed output is suppressed.
+
+NOTE: With `make -j`, compilation and other processes run in parallel, which can make the build finish faster. You can limit the number of parallel processes with a number, such as `make -j4`.
+
+The above steps mainly do the following:
+
+* Generate the `configure` script with `autoreconf` (run by `autogen.sh`)
+* Generate `Makefile` with `configure`
+* Generate `./ruby` with `make` (running `make` alone means `make all`). This consists of several steps:
+  * Generate `./miniruby` with `make miniruby`
+  * Generate the encoding-related extension libraries with `make encs`
+  * Generate the extension libraries with `make exts`
+  * Generate `./ruby` with `make ruby`
+* Populate the install directory with `make install` (rdoc/ri documentation is also generated here)
+
+You can do the two `make` invocations in one with `make all install`.
+
+### If a build you haven't run for a while fails
+
+If you have built Ruby in the above way before, the `make` command may fail.
+In that case, run
+
+```
+make clean
+```
+
+to remove old files and directories, and then run `make` again.
+
+If it still fails,
+
+```
+make distclean
+```
+
+and starting over from `configure` may work.
 
 ## Use LLMs and coding agents as much as you like
 
@@ -106,7 +145,7 @@ The fun part of hacking MRI is that you can see what is going on inside with you
 
 There are several ways to run Ruby scripts on the Ruby you built.
 
-The simplest way is to launch the installed Ruby directly, i.e. invoke `workdir/install/bin/ruby`. This is the same as invoking a pre-built Ruby binary. However, this means you will need to run `make install` every time you make a change to the Ruby source code, which can be rather time-consuming.
+The simplest way is to launch the installed Ruby directly, i.e. invoke `workdir/install/bin/ruby`. This is the same as invoking a pre-built Ruby binary. However, this means you will need to run `make install` every time you make a change to the Ruby source code, which can be rather time-consuming (`make install` takes tens of seconds, depending on your machine).
 
 Here we introduce a few convenient ways to launch our version of Ruby without installing.
 
@@ -120,7 +159,7 @@ The following development loop is very efficient:
 
 1. Modify MRI
 2. Run `make miniruby` to build `miniruby` (this is faster than `make` or `make all`)
-3. Run a Ruby script in `miniruby` to test the correctness of your modifications.
+3. Run a Ruby script related to your modifications, such as `workdir/build/script.rb`, with `./miniruby script.rb` to test the correctness of your modifications.
 
 To support this development loop, we provide a `make run` rule in the Makefile. This rule does the following:
 
@@ -131,13 +170,32 @@ Using `make run`, you can test your modifications with the following steps.
 
 1. Write a test for your modifications in `ruby/test.rb`. Note that you can't require gems or extension libraries in `test.rb`.
 2. Modify MRI.
-3. Invoke `$ make run` in the build directory
+3. Invoke `$ make run` in the build directory (`workdir/build`).
+
+It builds `./miniruby` with `make miniruby`, and then runs `./miniruby ../ruby/test.rb` for you.
+You don't have to type `./miniruby ...` every time.
+It also doesn't build the extension libraries and so on, which makes it faster.
+In other words, it makes the "modify a little, then try" cycle quick and easy.
+
+If your modification is broken and, for example, a compile error occurs, the process stops there (that's what `make` does).
+
+When you work on a new modification, you need to rewrite `test.rb`. Instead of deleting everything, writing `__END__` before the existing script is convenient: you can add a new script and keep the old one.
+
+```
+# new test script
+
+__END__
+
+# previous script
+```
+
+ko1's `test.rb` was 4,000 lines long (he deletes it from time to time, so it is not that big).
 
 ### Use fully-featured Ruby (not miniruby)
 
 If you want to run the "normal" Ruby, which can load extension libraries, you can use `make runruby`. This allows you to run Ruby without the `make install` step, which should save you some time.
 
-1. Write in `ruby/test.rb` what you want to check.
+1. Write in `ruby/test.rb` what you want to check. Note that gems installed on your system are not available.
 2. Modify MRI.
 3. Invoke `$ make runruby` in the build directory.
 
@@ -148,7 +206,7 @@ NOTE: Running `gdb` on macOS can be quite difficult. The following commands assu
 When modifying the MRI source code, you can easily introduce critical problems that result in a SEGV. To debug such problems, we provide Makefile rules to support debugging with gdb. Of course, you can also debug with break points.
 
 1. Write in `ruby/test.rb` what you want to check. Note that you can't use gems or extension libraries in `test.rb`.
-3. Invoke `$ make gdb` to run miniruby with gdb. If there are no problems, gdb finishes silently.
+2. Invoke `$ make gdb` in the build directory to run miniruby with gdb. If there are no problems, gdb finishes silently.
 
 `make gdb` uses `./miniruby`. If you want to debug with `./ruby`, use `make gdb-ruby` instead.
 
@@ -164,6 +222,12 @@ There is a similar rule for [lldb](https://lldb.llvm.org/), `$ make lldb`, for u
 3. `$ make test-spec` # run tests provided in `ruby/spec`
 
 These three tests have different purposes and characteristics.
+
+* `ruby/bootstraptest/`: minimal tests, such as whether a method call works. Each test runs in a separate process. They are written in their own format: `assert_equal 'expected result', 'Ruby code'`.
+* `ruby/test/`: tests for (the goal is) all of Ruby's features. They are written in test-unit notation (classes inheriting `Test::Unit::TestCase`; the test framework is MRI's own one in `ruby/tool/lib/test/`).
+* `ruby/spec/`: tests from the ruby/spec project (formerly rubyspec), which aims to describe the specification of Ruby. They are written in an RSpec-like notation (mspec).
+
+`make check` runs all of these tests at once.
 
 ## MRI source code structures
 
@@ -229,7 +293,7 @@ the Ruby build process is composed of several phases involving source code gener
 
 If you want to build MRI with source code fetched from the Git repository, you need a Ruby interpreter.
 
-The following steps describe the build and install process:
+The following steps describe the build and install process (steps 1-4 are what `make all` does, and steps 5-6 are what `make install` does):
 
 1. Build miniruby
     1. parse.y -> parse.c: Compile syntax rules into C code with the lrama parser generator

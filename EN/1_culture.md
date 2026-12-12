@@ -13,16 +13,50 @@ This document contains:
 
 ## MRI development flow
 
-Ruby is OSS so that anyone can participate.
+Ruby is OSS so that anyone can participate. You, the reader of this document, are welcome!
 
 "Ruby development" has two meanings:
 
-* Ruby language specification.
-* MRI implementation which is one of Ruby implementation.
+* (1) Ruby language specification.
+* (2) MRI implementation which is one of Ruby implementation.
 
-MRI is the reference implementation of the Ruby language, so that approved Ruby features are implemented on MRI. If we fix a bug in MRI, it means that we also change Ruby's specification. Therefore, when deciding whether to fix bugs, care must be taken to consider loss of compatibility. To be precise, several MRI-specific features exist, such as virtual machine instructions, so not all changes to MRI result in a change to Ruby's specification.
+### (1) Ruby language specification
 
-### Repository and Ruby committers
+You may think a programming language never changes, but it does change quite a lot: (a) new features are added, and (b) not-so-good specifications are changed.
+
+We change the specification to make Ruby more attractive: more convenient, easier to write, and so on. (Sometimes a language is changed, usually by adding restrictions, to make its implementation faster. Ruby's policy is "ease of writing over speed", so such changes are not really encouraged.)
+
+For users of the language, however, changes are a burden, because what they have learned changes. (a) New features are not so bad: you just have more to learn. With (b), you have to relearn what you already knew. Moreover, people who have to write programs that work on several Ruby versions need to know the differences between those versions.
+
+For example, up to Ruby 1.8, the notation `?x` returned the number 0x78, the ASCII code of `x`. Since Ruby 1.9, it returns the one-character string `"x"`, to support multiple encodings (another idea was to return the code point in each encoding, but then the encoding information would be lost). People who thought `?x` returns a number had to relearn it, and every place that used `?x` had to be rewritten. The specification became cleaner and better (that is why it was changed), but from the point of view of compatibility, it was a burden for many people.
+
+We design new specifications so that "aiming for something better" and "keeping compatibility with the past" go together as much as possible, and so that the impact on compatibility is as small as possible.
+
+If a change that breaks compatibility is really needed, we take care (depending on how much code is affected) to show warnings that compatibility will break, and to provide a migration path (a procedure telling you how to change your code).
+
+One kind of change that does not affect compatibility is making code that did not work before work. Nobody (probably) writes code that does not work. For example, the endless range `a..` introduced in Ruby 2.6 was a syntax error before, so we could expect nobody had written it, and it went in quickly (though, in fact, there was a hidden compatibility problem, and it was discussed: [[Misc #14769]](https://bugs.ruby-lang.org/issues/14769)).
+
+Changes are introduced when the version of MRI is updated. A Ruby version is written x.y.z (for example, Ruby 4.0.1), where x is called major, y minor and z teeny.
+
+* A teeny update contains bug fixes only, and we take care that a teeny update does not break the compatibility of applications.
+* A minor update fixes and adds features (while trying not to break compatibility).
+* A major update may contain rather big changes.
+
+These decisions and efforts are made by individual developers; nothing is guaranteed.
+
+A new minor (or major) version is released on December 25th every year. Ruby 4.0.0 was released on December 25th, 2025. The version under development is on the master branch; it is 4.1.0dev at the time of this update (you can check it with `ruby -v`).
+
+### (2) MRI, the Ruby interpreter implementation
+
+MRI is treated as the reference implementation of the Ruby language, that is, "the language processor that satisfies the Ruby language specification", so approved Ruby features are implemented on MRI.
+
+Because it is the reference implementation, a proposal of a new specification is easier to discuss if it comes with an implementation (a patch) on MRI. A mere proposal or request tends to be postponed. While discussing a specification, we often just implement it on MRI and try it. There is probably no "Ruby language specification" that is not in MRI.
+
+If we fix a bug in MRI and the behavior of MRI changes, it means that Ruby's specification has changed. Therefore, even for bug fixes, loss of compatibility is considered carefully (probably).
+
+However, many changes are MRI-specific, so a change to MRI is not always a change to the Ruby language. Changes for performance improvements are an example. Also, methods that operate on MRI's GC or bytecode are considered MRI-specific specifications, not the Ruby language. For example, `GC.disable` stops GC from running, but an implementation on the JVM that cannot control the GC cannot provide it.
+
+## Repository and Ruby committers
 
 MRI is developed on GitHub: <https://github.com/ruby/ruby> (the repository is also available at <https://git.ruby-lang.org/ruby.git>). Some people have a right to modify this repository. We call them "Ruby committers". Now we have about 100 Ruby committers all over the world (but the number of active members is much smaller. If you become a Ruby committer, you can't throw away the title of "Ruby committer").
 
@@ -37,14 +71,14 @@ Notifications of new tickets and any changes about tickets are delivered to the 
 There are mailing lists in  English (ruby-core) and Japanese (ruby-dev).
 <https://www.ruby-lang.org/en/community/mailing-lists/>
 
-Most important issues/proposals are filed in English.
-Tickets written in Japanese are also acceptable for easy and small issues.
+Important issues/proposals, such as specification changes, are strongly recommended to be filed in English so that they are announced and discussed worldwide.
+Tickets written in Japanese are also acceptable for easy and small issues. Sometimes a discussion starts in Japanese and then moves to an English ticket because "this is a discussion about the specification".
 
 Tickets can be divided into two categories: "Feature request" and "Bug report".
 
 * Feature requests
-  * Requests for additions or changes to the Ruby language itself.
-  * incidentally, Redmine's URL <https://bugs.ruby-lang.org/projects/ruby-master/> contains the word "bugs" :)
+  * Requests for additions or changes to the Ruby specification (requests for the Ruby language, or for MRI).
+  * Incidentally, Redmine's URL <https://bugs.ruby-lang.org/projects/ruby-master/> starts with the word "bugs". The story is that a change for a new specification (or maybe any change?) will introduce bugs anyway, so `bugs` is fine :)
 * Bug reports
   * Strange behaviour, performance issues and so on. Everything except for changes to the specification.
 
@@ -53,7 +87,7 @@ When you submit a ticket, you will be asked to choose a description language (En
 Good bug reports should contain the following:
 
 * Summary
-* Reproducible code and environment information to reproduce it (the result of ruby -v, OS, compiler's version and so on)
+* Reproducible code and environment information to reproduce it (the result of ruby -v (required), OS, compiler's version and so on)
 * Expected behavior.
 * Actual behaviour exhibited.
 * A patch which solves the issue (if possible).
@@ -64,14 +98,14 @@ or Japanese version <https://github.com/ruby/ruby/wiki/How-To-Report-JA>.
 Good feature request should contain the following:
 
 * Abstract (short summary)
-* Background (What is the issue you want to solve and why. Use-cases)
+* Background (What is the issue you want to solve and why: what is the problem now, what actually troubles you, what are the real use cases)
 * Proposal
-* Implementation (if possible)
-* Evaluation
-* Discussion
+* Implementation (if possible: an implementation is strong evidence that the proposal is feasible)
+* Evaluation (what gets better and how; if there is an implementation, whether its performance is good enough, and so on)
+* Discussion (points to consider, comparison with other approaches, and so on)
 * Summary
 
-For example, if you submit a "Feature request", then you will certainly be asked "what are your actual use cases?"
+For example, if you submit a "Feature request", then you will certainly be asked "what are your actual use cases?" (especially these days).
 This is an extreme example: if you proposed that "this feature should be changed because of inconsistency, but I don't use this feature any more", then your proposal will be rejected (fixing inconsistency is not more important than compatibility).
 
 For further information, please check <https://github.com/ruby/ruby/wiki/How-To-Request-Features>.
@@ -83,7 +117,7 @@ If your pull request gets no response, file a ticket on Redmine and link to it, 
 
 ## CI on MRI
 
-MRI is a big and complex piece of software, so it is necessary to use automated testing for Quality Assurance (QA). At the time of writing, `ruby/test/` has about 900 files and 290,000 lines, and `ruby/spec/` has about 5,000 files and 360,000 lines.
+MRI is a big and complex piece of software, so it is necessary to use automated testing for Quality Assurance (QA), and there are a lot of test scripts (they are described in the next document). On master at the time of writing, `ruby/test/` has about 930 Ruby files and 320,000 lines, and `ruby/spec/` has about 5,000 Ruby files and 370,000 lines.
 
 We also need to prepare a variety of environments to run our tests. For example, well-known OSes such as Linux, macOS, Windows, as well as lesser known OSes \*BSD, Solaris and so on.
 Usually we use Intel x86/64 CPU or ARM processors, but there are other processors that we try to test on.
@@ -94,12 +128,13 @@ It's common practice to use Continuous Integration (CI) to run automated tests. 
 
 The first CI to report back in daily development is GitHub Actions. Every pull request to `ruby/ruby`, and every push to master, is built and tested on Linux (Ubuntu), macOS, Windows (MSVC/MinGW/Cygwin/WSL), several compilers, YJIT/ZJIT, WebAssembly and cross-compilation targets. The definitions are in `.github/workflows/`.
 
-The environments GitHub Actions can offer are limited, though. To test on a wider variety of environments, we also run the <https://rubyci.org> site, which collects the results of tests performed elsewhere. Typically, a CI system uses its own computing resources. However, our resources are limited. So, instead of preparing and managing the computers for the multitude of environments we need, we gather the results from tests run by volunteers in the community who run tests on their own computing resources. The tool [chkbuild](https://github.com/ruby/chkbuild) builds Ruby, runs tests, generates results, and performs a diff on the output so that we can determine which versions of Ruby have particular bugs.
+The environments GitHub Actions can offer are limited, though. To test on a wider variety of environments, we also run the <https://rubyci.org> site, which collects the results of tests performed elsewhere. Typically, a CI system uses its own computing resources. However, our resources are limited (these days we use AWS, so in a sense we do manage some). So, instead of preparing and managing the computers for the multitude of environments we need, we gather the results from tests run by volunteers in the community who run tests on their own computing resources. The tool [chkbuild](https://github.com/ruby/chkbuild) builds Ruby, runs tests, generates results, and performs a diff on the output so that we can determine which versions of Ruby have particular bugs.
 
-`chkbuild` is good test/CI framework but, for various reasons (for example, chkbuild downloads source code each time) it can be quite slow (typically tens of minutes). To overcome this limitation, we use another CI system <http://ci.rvm.jp/> that can reuse previous builds, and can build/test in parallel, reducing the time required for testing to the order of 2-3 minutes. This allows us to run our tests hundreds of times every day, which can be helpful for revealing hard-to-reproduce bugs (e.g. timing bugs).
+`chkbuild` is good test/CI framework but, for various reasons (for example, chkbuild downloads source code each time) it can be quite slow (typically tens of minutes). To overcome this limitation, we use another CI system <http://ci.rvm.jp/> that can reuse previous builds, and can build/test in parallel, reducing the time required for testing to the order of 2-3 minutes for the fastest ones. For example, if a commit has a mistake, we notice it soon (if we are watching ci.rvm.jp). This also allows us to run our tests hundreds of times every day, which can be helpful for revealing hard-to-reproduce bugs (e.g. timing bugs).
 
 Ruby committers are expected to run tests on their own machines.
 If a Ruby committer accidentally merges a change that doesn't pass the tests, the error should be detected on GitHub Actions or <http://ci.rvm.jp/>, and committers are alerted on their Slack.
+It also often happens that a change works on your environment (for example, Linux) but not on another one (for example, macOS or \*BSD). In that case, you can check the results on other environments at <https://rubyci.org>.
 
 ## Unresolved issues on MRI
 
@@ -147,7 +182,7 @@ If you want to hack deeply into MRI, you need to know the C language.
     * ruby-core (English)
     * ruby-dev (Japanese)
 * Conferences, meetups
-    * RubyConf, EURUKO and other international conferences
+    * RubyConf, EURUKO and other international conferences (discussions are mostly in English)
     * Japan domestic
         * RubyKaigi
         * Regional RubyKaigi
