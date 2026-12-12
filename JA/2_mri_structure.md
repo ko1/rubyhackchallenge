@@ -85,8 +85,7 @@ $ sudo apt-get install git ruby autoconf gcc make zlib1g-dev libffi-dev libreadl
   * `make encs` によるエンコーディング関連拡張ライブラリの生成
   * `make exts` による拡張ライブラリの生成
   * `make ruby` による `./ruby` の生成
-  * `make docs` による rdoc の生成
-* `make install` によるインストールディレクトリの生成
+* `make install` によるインストールディレクトリの生成（rdoc/ri ドキュメントの生成もここで行われます）
 
 なお、この 2 回の `make` については、`make all install` とすると、1回の呼び出しで終わります。
 
@@ -189,7 +188,7 @@ __END__
 
 拡張ライブラリを含む「普通の」Rubyを実行したい時は、`make run` の代わりに `make runruby` を使います。`make install` しないで実行できるため、若干早く開発が進められます。
 
-1. `ruby/test.rb` に実行したい Ruby スクリプトを表示する（gem は使えないので注意）。また、Ruby のソースコードを修正する。
+1. `ruby/test.rb` に実行したい Ruby スクリプトを記述する（gem は使えないので注意）。また、Ruby のソースコードを修正する。
 2. ビルドディレクトリ（`workdir/build`）で `$ make runruby` を実行する
 
 ### gdb を用いてデバッグしよう
