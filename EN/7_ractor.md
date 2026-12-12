@@ -103,7 +103,7 @@ rs.each(&:value)
 puts "#{N} ractors: #{Time.now - t} sec"
 ```
 
-On a machine with 4 or more cores, `sequential` and `N threads` take about the same time, while `N ractors` is clearly faster. That is Ruby code not running in parallel on threads, and running in parallel on Ractors.
+On a machine with 4 or more cores, `sequential` and `N threads` take about the same time, while `N ractors` should be faster. That is Ruby code not running in parallel on threads, and running in parallel on Ractors.
 
 If you don't see a speedup, check:
 
@@ -164,7 +164,7 @@ Ractor.shareable_proc { s }
 
 ```ruby
 a = 1
-pr = Ractor.shareable_proc { a }  # OK: a is shareable and is never reassigned
+pr = Ractor.shareable_proc { a }  # OK: a is shareable and is never reassigned (its value is embedded)
 p Ractor.new(pr) {|pr| pr.call }.value #=> 1
 ```
 
@@ -347,7 +347,7 @@ r = Ractor.new { require 'json'; JSON.generate({"a" => 1}) }
 p r.value  #=> "{\"a\":1}"
 ```
 
-> Note: "a class or module can be modified only by the Ractor which created it" is new in 4.1, which is under development ([Feature #22226]). Classes created by the main Ractor — built-in classes such as `String`, and everything `require`d — cannot be modified from another Ractor. In exchange, a Ractor has full use of the classes it creates itself.
+> Note: "a class or module can be modified only by the Ractor which created it" is new in 4.1, which is under development ([Feature #22226](https://bugs.ruby-lang.org/issues/22226)). Classes created by the main Ractor — built-in classes such as `String`, and everything `require`d — cannot be modified from another Ractor. In exchange, a Ractor has full use of the classes it creates itself.
 
 ## Exercise 9: Putting it together — a worker pool
 
