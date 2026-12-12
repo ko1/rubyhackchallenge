@@ -166,9 +166,9 @@ That is the whole API:
 
 ## What doesn't work yet
 
-It is experimental, so some things don't work. The "Known issues" of [`doc/language/box.md`](https://github.com/ruby/ruby/blob/master/doc/language/box.md) are:
+It is experimental, so some things don't work. The "Known issues" of [the `Ruby::Box` documentation](https://docs.ruby-lang.org/en/master/Ruby/Box.html) are:
 
-* `RUBY_BOX=1` is required (it is off by default)
+* An experimental warning is shown when ruby starts with `RUBY_BOX=1` (hide it with `-W:no-experimental`)
 * Under `RUBY_BOX=1`, installing native extensions can fail with stack level too deep in `extconf.rb`
 * `require 'active_support/core_ext'` can fail
 * A method defined in a box may not be visible to built-in methods written in Ruby
@@ -196,16 +196,16 @@ Only the people who try can find out how far this goes. If you find something th
 
 | File | Contents |
 |---|---|
-| `box.c` | The implementation (about 1300 lines). The methods of `Ruby::Box` are here |
+| `box.c` | The implementation (about 1700 lines, including its documentation comment). The methods of `Ruby::Box` are here |
 | `internal/box.h` | The data structures |
 | `load.c` | Doing `require` / `load` per box |
 | `variable.c`, `class.c`, `vm.c`, `proc.c` | The other side: constant lookup, class definition, method lookup |
-| `test/ruby/test_box.rb` | The tests (about 1500 lines). **The most accurate description of how far this works today** |
-| [`doc/language/box.md`](https://github.com/ruby/ruby/blob/master/doc/language/box.md) | The design document, including known issues and TODOs |
+| `test/ruby/test_box.rb` | The tests (about 1700 lines). **The most accurate description of how far this works today** |
+| [the `Ruby::Box` documentation](https://docs.ruby-lang.org/en/master/Ruby/Box.html) | The design document (generated from the comment in `box.c`), including known issues and TODOs |
 
 ## Advanced exercises
 
 * Take a gem you actually use and `require` it into a box. If it works, good; if it doesn't, **report what happened** — right now that is the most valuable contribution here.
-* Pick one TODO from `doc/language/box.md` and start on it.
+* Pick one TODO from the `Ruby::Box` documentation (the comment in `box.c`) and start on it.
 * Read `test/ruby/test_box.rb`, find behavior that isn't covered, and add a test.
 * Combine Box with Ractor and see how far it goes. Can you write "one Ractor per box"?

@@ -166,9 +166,9 @@ p Ruby::Box.new.main?         #=> false
 
 ## 今できないこと
 
-experimental なので、まだ動かないところがあります。[`doc/language/box.md`](https://github.com/ruby/ruby/blob/master/doc/language/box.md) の "Known issues" に挙がっているのは、
+experimental なので、まだ動かないところがあります。[`Ruby::Box` のドキュメント](https://docs.ruby-lang.org/en/master/Ruby/Box.html) の "Known issues" に挙がっているのは、
 
-* `RUBY_BOX=1` が要る（デフォルトでは無効）
+* `RUBY_BOX=1` で起動すると experimental の警告が出る（`-W:no-experimental` で消せる）
 * `RUBY_BOX=1` のもとでは、`extconf.rb` が stack level too deep になって native 拡張のインストールが失敗することがある
 * `require 'active_support/core_ext'` が失敗することがある
 * box の中で定義したメソッドが、Ruby で書かれた組み込みメソッドから見えないことがある
@@ -196,16 +196,16 @@ p r.value  #=> 42
 
 | ファイル | 中身 |
 |---|---|
-| `box.c` | Box の本体（1300 行ほど）。`Ruby::Box` のメソッドはここです |
+| `box.c` | Box の本体（1700 行ほど。ドキュメントのコメントも含みます）。`Ruby::Box` のメソッドはここです |
 | `internal/box.h` | データ構造の定義 |
 | `load.c` | `require` / `load` を box ごとに行うための対応 |
 | `variable.c`, `class.c`, `vm.c`, `proc.c` | 定数の参照、クラス定義、メソッド探索の側の対応 |
-| `test/ruby/test_box.rb` | テスト（1500 行ほど）。**いま何がどこまで動くのか、一番正確に書いてある場所**です |
-| [`doc/language/box.md`](https://github.com/ruby/ruby/blob/master/doc/language/box.md) | 設計ドキュメント。Known issues と TODO も載っています |
+| `test/ruby/test_box.rb` | テスト（1700 行ほど）。**いま何がどこまで動くのか、一番正確に書いてある場所**です |
+| [`Ruby::Box` のドキュメント](https://docs.ruby-lang.org/en/master/Ruby/Box.html) | 設計ドキュメント（`box.c` のコメントから生成）。Known issues と TODO も載っています |
 
 ## 発展課題
 
 * 自分が普段使っている gem を box に入れて `require` してみる。動いたら儲けもの、動かなかったら**何が起きたかを報告する**（いまは、これが一番価値のある貢献です）。
-* `doc/language/box.md` の TODO を 1 つ選んで手を付けてみる。
+* `Ruby::Box` のドキュメント（`box.c` のコメント）の TODO を 1 つ選んで手を付けてみる。
 * `test/ruby/test_box.rb` を読んで、書かれていない挙動を見つけ、テストを足す。
 * Box と Ractor を組み合わせて、どこまでできるか探る。「box ごとに Ractor を立てる」は書けるでしょうか。
