@@ -113,17 +113,29 @@ puts "#{N} ractors: #{Time.now - t} sec"
 
 ## 演習 3: ブロックは隔離される
 
-Ractor に渡すブロックは「隔離（isolate）」されます。外側のローカル変数を参照できません。
+Ractor に渡すブロックは「隔離（isolate）」されます。外側のローカル変数は、**後から代入されず、shareable な値を持つもの**だけを読めます（Ruby 4.1 から。4.0 までは外側の変数を一切参照できませんでした）。
+
+```ruby
+a = 1
+p Ractor.new { a + 1 }.value  #=> 2   a は shareable で、もう代入されない
+```
+
+```ruby
+s = "mutable"
+Ractor.new { p s }
+#=> cannot make a shareable Proc because it can refer to an unshareable instance of String from variable 's' (Ractor::IsolationError)
+```
 
 ```ruby
 a = 1
 Ractor.new { p a }
-#=> can not isolate a Proc because it accesses outer variables (a). (Ractor::IsolationError)
+a = 2  # 後で代入されるため
+#=> cannot make a shareable Proc because the outer variable 'a' may be reassigned. (Ractor::IsolationError)
 ```
 
 エラーは、Ractor が動き始める前（`Ractor.new` の時点）に出ます。「うっかり共有してしまった」ことを実行前に教えてくれる、というわけです。
 
-値を渡したいときは、引数として渡します。引数はブロックパラメータで受け取ります。
+shareable でない値を渡したいときは、引数として渡します。引数はブロックパラメータで受け取ります。
 
 ```ruby
 a = 1
@@ -141,12 +153,12 @@ p Ractor.shareable?(pr)               #=> true
 p Ractor.new(pr) {|pr| pr.call(21) }.value  #=> 42
 ```
 
-`Ractor.shareable_proc` でも、外側の変数の扱いには制限があります。「後から代入され得る変数」や「shareable でない値を持つ変数」を参照しているとエラーになります。
+`Ractor.shareable_proc` の外側の変数の扱いは、`Ractor.new` のブロックと同じです。「後から代入され得る変数」や「shareable でない値を持つ変数」を参照しているとエラーになります。
 
 ```ruby
 s = "mutable"
 Ractor.shareable_proc { s }
-#=> cannot make a shareable Proc because it can refer unshareable object "mutable"
+#=> cannot make a shareable Proc because it can refer to an unshareable instance of String
 #   from variable 's' (Ractor::IsolationError)
 ```
 
@@ -420,6 +432,7 @@ Ractor は絶賛開発中なので、少し前の記事やサンプルコード�
 **Ruby 4.1（開発中）**
 
 * **GC が Ractor ごとに動くようになりました。** それぞれの Ractor が自分のヒープを自分で回収するので、オブジェクトをたくさん作る並列プログラムが、プロセスを fork したときのようにスケールします。
+* `Ractor.new` のブロックが、`Ractor.shareable_proc` と同じ規則で外側の変数を読めるようになりました [[Feature #22444]](https://bugs.ruby-lang.org/issues/22444)（演習 3）。
 * `Ractor#monitor` が送るメッセージが、`:exited` / `:aborted` という Symbol から `[ractor, :exited]` という Array になりました。どの Ractor が終わったのか分かるようになっています。
 * クラス・モジュールは、それを作った Ractor だけが変更できるようになりました [[Feature #22226]](https://bugs.ruby-lang.org/issues/22226)。
 * 非メイン Ractor での `at_exit` / `END {}` は `Ractor::IsolationError` になりました [[Feature #22139]](https://bugs.ruby-lang.org/issues/22139)。
@@ -805,7 +818,7 @@ $ /path/to/ruby punicorn/bin/punicorn --cable -p 9292 examples/ws/demos.ru
 
 * サンプル 2 のログ集計を、**自分の手元にある本物のログ**で動かしてみる。`lanes:` や `each_slice` の数を変えると、どこで頭打ちになるか。
 * 自分がよく書く処理（ログの集計、画像の変換、テキストの検索など）を Ractor で並列化してみて、どのくらい速くなるか測る。速くならなかったら、なぜかを調べる（送っているオブジェクトが大きい？ 直列の部分が残っている？）。
-* サンプル 9（ワーカプール）を、ractor-pipeline を使わずに「空いたワーカに次の仕事を渡す」形に書き直してみる。そのうえで ractor-pipeline の実装（`lib/ractor/pipeline.rb`）を読んで、どうやっているか見比べる。
+* 演習 9（ワーカプール）を、ractor-pipeline を使わずに「空いたワーカに次の仕事を渡す」形に書き直してみる。そのうえで ractor-pipeline の実装（`lib/ractor/pipeline.rb`）を読んで、どうやっているか見比べる。
 * punions のデモを動かして、ゲームを 1 つ読んでみる。別のゲームを足してみる。
 * Ractor で書こうとして「書けなかった」ことを整理して、[Redmine](https://bugs.ruby-lang.org/projects/ruby-master/issues) に投げる。エラーメッセージが不親切だった、という報告も歓迎です。
 * `test/ruby/test_ractor.rb` を読んで、テストされていない挙動を見つけ、テストを追加する。

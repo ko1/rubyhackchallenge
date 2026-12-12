@@ -113,17 +113,29 @@ If you don't see a speedup, check:
 
 ## Exercise 3: The block is isolated
 
-The block passed to a Ractor is *isolated*: it can't refer to local variables of the outer scope.
+The block passed to a Ractor is *isolated*: it can read an outer local variable only if **the variable is never reassigned and holds a shareable value** (since Ruby 4.1; up to 4.0 it couldn't refer to outer variables at all).
+
+```ruby
+a = 1
+p Ractor.new { a + 1 }.value  #=> 2   a is shareable and never reassigned
+```
+
+```ruby
+s = "mutable"
+Ractor.new { p s }
+#=> cannot make a shareable Proc because it can refer to an unshareable instance of String from variable 's' (Ractor::IsolationError)
+```
 
 ```ruby
 a = 1
 Ractor.new { p a }
-#=> can not isolate a Proc because it accesses outer variables (a). (Ractor::IsolationError)
+a = 2  # reassigned later
+#=> cannot make a shareable Proc because the outer variable 'a' may be reassigned. (Ractor::IsolationError)
 ```
 
 The error is raised before the Ractor starts running (at `Ractor.new`). In other words, "oops, I shared something" is reported before anything can go wrong.
 
-To pass a value, pass it as an argument and receive it as a block parameter:
+To pass an unshareable value, pass it as an argument and receive it as a block parameter:
 
 ```ruby
 a = 1
@@ -141,12 +153,12 @@ p Ractor.shareable?(pr)                     #=> true
 p Ractor.new(pr) {|pr| pr.call(21) }.value  #=> 42
 ```
 
-`Ractor.shareable_proc` has its own rules about outer variables: a variable that holds an unshareable value, or that may be reassigned, is an error.
+`Ractor.shareable_proc` follows the same rules about outer variables as the block of `Ractor.new`: a variable that holds an unshareable value, or that may be reassigned, is an error.
 
 ```ruby
 s = "mutable"
 Ractor.shareable_proc { s }
-#=> cannot make a shareable Proc because it can refer unshareable object "mutable"
+#=> cannot make a shareable Proc because it can refer to an unshareable instance of String
 #   from variable 's' (Ractor::IsolationError)
 ```
 
@@ -420,6 +432,7 @@ Ractor is under active development, so slightly older articles and sample code m
 **Ruby 4.1 (under development)**
 
 * **The GC now runs per Ractor.** Each Ractor collects its own heap, so allocation-heavy parallel programs scale like forked processes.
+* The block of `Ractor.new` can now read outer variables under the same rules as `Ractor.shareable_proc` [[Feature #22444]](https://bugs.ruby-lang.org/issues/22444) (Exercise 3).
 * `Ractor#monitor` now sends `[ractor, :exited]` (an Array) instead of the bare symbol `:exited` / `:aborted`, so the receiver knows which Ractor finished.
 * A class or module can be modified only by the Ractor which created it [[Feature #22226]](https://bugs.ruby-lang.org/issues/22226).
 * `at_exit` and `END {}` in a non-main Ractor raise `Ractor::IsolationError` [[Feature #22139]](https://bugs.ruby-lang.org/issues/22139).
